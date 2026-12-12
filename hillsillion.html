@@ -109,7 +109,7 @@ button:active { transform: translateY(2px); }
 <!-- TITLE -->
 <section id="s-title" class="screen">
   <div class="panel center">
-    <div class="logo">HILLS ROAD<br>DEEP DIVE</div>
+    <div class="logo">HILLS<br>ILLION</div>
     <p class="tag">HILLS ROAD KNOWLEDGE.<br>HOW DEEP CAN YOU DIVE?</p>
     <label for="nameIn">ENTER YOUR NAME</label>
     <input id="nameIn" class="txt" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="PLAYER ONE">
@@ -280,7 +280,7 @@ var PROMPTS = [
     "q": "NAME A HILLS ROAD CLUB SPORT",
     "tiers": [
       "Athletics|Bouldering|Cross Country",
-      "Equestrian|Golf",
+      "Equestrian|Golf|Rowing",
       "Kayaking|Korfball|Lacrosse",
       "Netball|Skiing",
       "Swimming|Ultimate Frisbee"
@@ -313,7 +313,7 @@ var PROMPTS = [
     "q": "NAME A BUILDING OR FACILITY AT HILLS ROAD",
     "tiers": [
       "Main Building|Library|College Café|The Quad|Sports Centre|Cafe|The Hub|The Zone|Zone",
-      "Study Centre|The Atrium|Atrium|Gym|Luard Road Playing Fields|G Block|M Block|S Block|Y Block|A block",
+      "Study Centre|The Atrium|Atrium|Gym|Luard Road Playing Fields|G Block|M Block|S Block|Y Block|A block|P Block|B Block",
       "Robinson Theatre|Dance Studios|Music Practice Rooms|The Hub|Dance Studio|IT",
       "EPQ Disposal Unit|Red zone|Amber zone",
       "Low-sensory Study Area|Low Sensory Study Area|RB Zone"
@@ -354,9 +354,9 @@ var PROMPTS = [
   },
   {
     "id": "programmes",
-    "q": "NAME A HILLS ROAD STUDY PROGRAMME FEATURE e.g. A-levels",
+    "q": "NAME A HILLS ROAD STUDY PROGRAMME FEATURE e.g. EPQ",
     "tiers": [
-      "A levels|Extended Project Qualification|A-level|Form|A level",
+      "A levels|Extended Project Qualification|A-level|Form|A level|EPQ|Extended Project",
       "Enrichment",
       "Sustainability|Sustainability Programme",
       "Future Ready",
@@ -792,7 +792,7 @@ function resultText(){
     return r.res.status === 'hit' ? TIERS[r.res.tier].emoji : MISS_EMOJI;
   }).join('');
   var depth = G.score * METRES_PER_POINT;
-  return 'HILLS ROAD DEEP DIVE\n' + G.score + ' PTS - ' + depth + 'M (' + zoneName(depth) + ')\n' + line;
+  return 'HILLSILLION\n' + G.score + ' PTS - ' + depth + 'M (' + zoneName(depth) + ')\n' + line;
 }
 function copyResult(){
   if (!G) return;
