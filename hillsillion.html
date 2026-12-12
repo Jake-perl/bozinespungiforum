@@ -131,7 +131,7 @@ button:active { transform: translateY(2px); }
       <li>EACH DIVE IS 7 QUESTIONS. YOU GET 25 SECONDS FOR EACH.</li>
       <li>TYPE ONE ANSWER. THE RARER IT IS, THE MORE POINTS YOU SCORE.</li>
       <li>EVERY POINT SINKS YOU 10 METRES DEEPER. A PERFECT DIVE IS 700 POINTS = 7000M.</li>
-      <li>SMALL TYPOS ARE FORGIVEN. IF AN ANSWER IS NOT RECOGNISED, TRY AGAIN UNTIL TIME RUNS OUT.</li>
+      <li>SMALL TYPOS AREN'T FORGIVEN. IF AN ANSWER IS NOT RECOGNISED, TRY AGAIN UNTIL TIME RUNS OUT.</li>
       <li>ALL QUESTIONS ARE ABOUT HILLS ROAD. RARITY IS EDITORIAL, NOT MEASURED.</li>
     </ol>
     <div id="tierList"></div>
@@ -301,33 +301,33 @@ var PROMPTS = [
     "id": "enrichment",
     "q": "NAME A HILLS ROAD ENRICHMENT SPORT",
     "tiers": [
-      "Badminton|Five-a-side Football",
+      "Badminton|Badmington|Competetive sports|Social Basketball",
       "Martial Arts",
       "Racquet Sports|Social Netball",
-      "Social Volleyball",
-      "Tennis"
+      "Social Volleyball|Dodgeball|Five-a-side Football",
+      "Yoga"
     ]
   },
   {
     "id": "all_sport",
     "q": "NAME A SPORT ON THE HILLS ROAD SPORT PAGE",
     "tiers": [
-      "Badminton|Basketball|Cheer|Cricket|Football|Hockey",
-      "Netball|Rowing|Rugby|Table Tennis|Tennis|Volleyball",
-      "Athletics|Bouldering|Cross Country|Equestrian|Golf",
-      "Kayaking|Korfball|Lacrosse|Skiing|Swimming|Ultimate Frisbee",
-      "Five-a-side Football|Martial Arts|Racquet Sports|Social Netball|Social Volleyball"
+      "Badminton|Basketball|Cricket|Football|Rugby|Tennis",
+      "Netball|Hockey|Table Tennis|Volleyball|Cross Country",
+      "Athletics|Bouldering|Equestrian|Rowing|Martial Arts|Five-a-side Football",
+      "Kayaking|Lacrosse|Skiing|Swimming|Ultimate Frisbee|Cheer|Golf|Social Volleyball|Racquet Sports|Social Netball",
+      "Korfball"
     ]
   },
   {
     "id": "campus",
     "q": "NAME A BUILDING OR FACILITY AT HILLS ROAD",
     "tiers": [
-      "Main Building|Library|College Café|The Quad|Sports and Tennis Centre",
-      "Study Centre|The Zone|Gym|Luard Road Playing Fields",
-      "Robinson Theatre|Dance Studios|Music Practice Rooms|The Hub",
-      "G Block|F Block|S Block|Open-access Resource Areas",
-      "Low-sensory Study Area|Silent Study Space|Seminar Room"
+      "Main Building|Library|College Café|The Quad|Sports Centre|Cafe|The Hub|The Zone|Zone",
+      "Study Centre|The Atrium|Atrium|Gym|Luard Road Playing Fields|G Block|M Block|S Block|Y Block|A block",
+      "Robinson Theatre|Dance Studios|Music Practice Rooms|The Hub|Dance Studio|IT",
+      "EPQ Disposal Unit|Red zone|Amber zone",
+      "Low-sensory Study Area|Low Sensory Study Area|RB Zone"
     ]
   },
   {
@@ -367,7 +367,7 @@ var PROMPTS = [
     "id": "programmes",
     "q": "NAME A HILLS ROAD STUDY PROGRAMME FEATURE e.g. A-levels",
     "tiers": [
-      "A levels|Extended Project Qualification|A-level|Form",
+      "A levels|Extended Project Qualification|A-level|Form|A level",
       "Enrichment",
       "Sustainability|Sustainability Programme",
       "Future Ready",
