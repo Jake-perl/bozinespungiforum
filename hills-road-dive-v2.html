@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HILLS ROAD DEEP DIVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06010f; --panel:#0b0420; --fg:#f4f4ff; --dim:#8a8ab0;
+  --c:#00f0ff; --m:#ff2bd6; --y:#ffe600; --g:#39ff14; --r:#ff3b3b;
+}
+/* SQUARE EVERYTHING: no rounded corners anywhere */
+*,*::before,*::after{box-sizing:border-box;border-radius:0 !important;-webkit-font-smoothing:none;font-smooth:never;}
+[hidden]{display:none !important;}
+html,body{margin:0;background:var(--bg);color:var(--fg);}
+body{
+  font-family:'Press Start 2P','Courier New',Courier,monospace;
+  font-size:11px;line-height:1.8;min-height:100vh;text-transform:uppercase;
+  letter-spacing:0;
+}
+/* CRT scanlines (square, static) */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.22) 0 2px,transparent 2px 4px);
+}
+.wrap{max-width:780px;margin:0 auto;padding:14px;}
+.panel{border:4px solid var(--c);background:var(--panel);padding:16px;box-shadow:8px 8px 0 var(--m);margin-bottom:14px;}
+.center{text-align:center;}
+.dim{color:var(--dim);}
+.err{color:var(--r);min-height:1.8em;margin:6px 0;}
+.logo{font-size:clamp(20px,6vw,40px);line-height:1.3;color:var(--y);text-shadow:4px 4px 0 var(--m);margin:8px 0 14px;}
+.tag{color:var(--c);margin:0 0 18px;}
+label{display:block;color:var(--y);margin:10px 0 8px;}
+.txt{
+  font:inherit;text-transform:uppercase;width:100%;background:#000;color:var(--g);
+  border:4px solid var(--c);padding:12px;outline:none;caret-color:var(--y);
+  -webkit-appearance:none;appearance:none;
+}
+.txt:focus{border-color:var(--y);}
+.txt:disabled{color:var(--dim);border-color:#2b2b55;}
+.btnrow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px;}
+.btn{
+  font:inherit;text-transform:uppercase;color:#000;background:var(--y);
+  border:4px solid var(--fg);padding:12px 14px;cursor:pointer;
+  box-shadow:4px 4px 0 var(--m);-webkit-appearance:none;appearance:none;
+}
+.btn:hover{background:var(--c);}
+.btn:active{transform:translate(4px,4px);box-shadow:none;}
+.btn.alt{background:var(--panel);color:var(--c);border-color:var(--c);}
+.btn.alt:hover{background:var(--c);color:#000;}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:4px 4px 0 var(--m);}
+.btn:focus-visible,.txt:focus-visible{outline:4px solid var(--y);outline-offset:3px;}
+.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;color:var(--c);}
+.hud b{color:var(--y);font-weight:normal;}
+.timer{display:flex;gap:2px;height:16px;margin-bottom:14px;border:4px solid var(--c);padding:2px;background:#000;}
+.timer i{flex:1;background:var(--g);display:block;}
+.timer i.off{background:#1c1236;}
+.timer.low i:not(.off){background:var(--r);}
+.game{display:flex;gap:14px;align-items:stretch;}
+.main{flex:1;min-width:0;}
+.depth{
+  width:64px;flex:none;border:4px solid var(--c);position:relative;min-height:360px;
+  background:linear-gradient(to bottom,#2a8cff 0 2.9%,#1559b8 2.9% 14.3%,#0d2f70 14.3% 42.9%,#07163a 42.9% 85.7%,#020510 85.7%);
+}
+.depth canvas{position:absolute;left:50%;margin-left:-15px;width:30px;height:30px;image-rendering:pixelated;top:0;transition:top .8s steps(8);}
+.depth span{position:absolute;left:2px;font-size:8px;color:#fff;text-shadow:1px 1px 0 #000;line-height:1;}
+.depth span::before{content:"";display:block;width:10px;height:2px;background:#fff;margin-bottom:2px;}
+.prompt{font-size:clamp(12px,3.4vw,17px);line-height:1.6;color:var(--fg);margin:4px 0 6px;min-height:3.4em;}
+.demo{display:inline-block;background:var(--m);color:#000;padding:2px 6px;margin-bottom:8px;}
+.reveal{border:4px solid var(--y);background:#000;padding:14px;margin-top:14px;}
+.badge{display:inline-block;color:#000;padding:2px 8px;}
+.big{font-size:clamp(14px,4vw,22px);margin:2px 0 8px;}
+.res-line{display:grid;grid-template-columns:1fr auto;gap:8px;border-bottom:2px solid #231a4a;padding:8px 0;}
+.res-line .a{overflow-wrap:anywhere;}
+.lbrow{display:grid;grid-template-columns:3ch 1fr 7ch 8ch;gap:8px;padding:8px 6px;border-bottom:2px solid #231a4a;}
+.lbrow.head{color:var(--y);}
+.lbrow.me{background:#2a0f4a;color:var(--y);}
+.lbrow span{overflow:hidden;text-overflow:clip;white-space:nowrap;}
+.lbrow .num{text-align:right;}
+.how li{margin-bottom:10px;}
+.how ul,.how ol{padding-left:22px;margin:0 0 10px;}
+@media (max-width:520px){
+  body{font-size:10px;}
+  .wrap{padding:10px;}
+  .panel{padding:12px;box-shadow:6px 6px 0 var(--m);}
+  .depth{width:52px;min-height:340px;}
+  .lbrow{grid-template-columns:3ch 1fr 6ch;}
+  .lbrow .date{display:none;}
+}
+@media (prefers-reduced-motion:reduce){.depth canvas{transition:none;}}
+
+/* Polished responsive arcade accents */
+button, input { transition: box-shadow .18s ease, transform .18s ease; }
+button:focus-visible, input:focus-visible { outline: 3px solid #ffe600; outline-offset: 3px; }
+button:active { transform: translateY(2px); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+@media(max-width:480px){.logo{letter-spacing:1px}.panel{padding:16px}.btnrow{gap:8px}}
+
+.data-panel{max-width:900px;margin:20px auto;padding:16px;background:#102a35;border:1px solid #397d84;border-radius:12px;color:#e8f9ff;font:13px/1.6 system-ui}.data-panel summary{cursor:pointer;font-weight:800}.table-scroll{overflow-x:auto;max-height:340px;overflow-y:auto}.data-panel table{width:100%;border-collapse:collapse}.data-panel td,.data-panel th{border-bottom:1px solid #397d84;text-align:left;padding:7px}.data-panel th{color:#ffe600}.data-panel a{color:#63e9fa}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- TITLE -->
+<section id="s-title" class="screen">
+  <div class="panel center">
+    <div class="logo">HILLS ROAD<br>DEEP DIVE</div>
+    <p class="tag">HILLS ROAD KNOWLEDGE.<br>HOW DEEP CAN YOU DIVE?</p>
+    <label for="nameIn">ENTER YOUR NAME</label>
+    <input id="nameIn" class="txt" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="PLAYER ONE">
+    <p id="nameErr" class="err" role="alert"></p>
+    <div class="btnrow">
+      <button id="btnStart" class="btn" type="button">START DIVE</button>
+      <button id="btnHow" class="btn alt" type="button">HOW TO PLAY</button>
+      <button id="btnScores" class="btn alt" type="button">HIGH SCORES</button>
+      <button id="btnSound" class="btn alt" type="button">SOUND: ON</button>
+    </div>
+  </div>
+</section>
+
+<!-- HOW TO PLAY -->
+<section id="s-how" class="screen" hidden>
+  <div class="panel how">
+    <div class="logo" style="font-size:20px">HOW TO PLAY</div>
+    <ol>
+      <li>EACH DIVE IS 7 QUESTIONS. YOU GET 25 SECONDS FOR EACH.</li>
+      <li>TYPE ONE ANSWER. THE RARER IT IS, THE MORE POINTS YOU SCORE.</li>
+      <li>EVERY POINT SINKS YOU 10 METRES DEEPER. A PERFECT DIVE IS 700 POINTS = 7000M.</li>
+      <li>SMALL TYPOS ARE FORGIVEN. IF AN ANSWER IS NOT RECOGNISED, TRY AGAIN UNTIL TIME RUNS OUT.</li>
+      <li>ALL QUESTIONS ARE ABOUT HILLS ROAD. RARITY IS EDITORIAL, NOT MEASURED.</li>
+    </ol>
+    <div id="tierList"></div>
+    <p class="dim">SCORES ARE LOCAL TO THIS DEVICE, NOT A PUBLIC LEADERBOARD.</p>
+    <div class="btnrow"><button id="btnHowBack" class="btn" type="button">BACK</button></div>
+  </div>
+</section>
+
+<!-- SCORES -->
+<section id="s-scores" class="screen" hidden>
+  <div class="panel">
+    <div class="logo center" style="font-size:20px">LOCAL HIGH SCORES</div>
+    <div class="lbrow head"><span class="num">#</span><span>NAME</span><span class="num">SCORE</span><span class="date">DATE</span></div>
+    <div id="lbRows"></div>
+    <p id="lbWarn" class="err" hidden>THIS BROWSER BLOCKS STORAGE. SCORES WILL NOT BE KEPT AFTER YOU CLOSE THE PAGE.</p>
+    <div class="btnrow">
+      <button id="btnScoresBack" class="btn" type="button">BACK</button>
+      <button id="btnClear" class="btn alt" type="button">CLEAR SCORES</button>
+    </div>
+  </div>
+</section>
+
+<!-- PLAY -->
+<section id="s-play" class="screen" hidden>
+  <div class="panel">
+    <div class="hud">
+      <span>ROUND <b id="hRound">1/7</b></span>
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>DEPTH <b id="hDepth">0M</b></span>
+    </div>
+    <div id="timer" class="timer" aria-hidden="true"></div>
+    <div class="game">
+      <div class="main">
+        <div id="demoTag" class="demo" hidden>DEMO TEACHER LIST</div>
+        <div id="pText" class="prompt" aria-live="polite"></div>
+        <label for="aIn">YOUR ANSWER</label>
+        <input id="aIn" class="txt" type="text" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <p id="aErr" class="err" role="alert"></p>
+        <div class="btnrow" style="justify-content:flex-start;margin-top:0">
+          <button id="aGo" class="btn" type="button">SUBMIT</button>
+          <button id="btnQuit" class="btn alt" type="button">QUIT</button>
+        </div>
+        <div id="rv" class="reveal" hidden aria-live="assertive">
+          <div id="rvTier" class="big"></div>
+          <div id="rvPts" class="big"></div>
+          <div id="rvMsg"></div>
+          <div id="rvHint" class="dim" style="margin-top:8px"></div>
+          <div class="btnrow" style="justify-content:flex-start"><button id="nextBtn" class="btn" type="button">NEXT</button></div>
+        </div>
+      </div>
+      <div class="depth" id="depth" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<!-- END -->
+<section id="s-end" class="screen" hidden>
+  <div class="panel">
+    <div class="logo center" style="font-size:22px">DIVE COMPLETE</div>
+    <div class="center">
+      <div class="big" style="color:var(--y)" id="eScore"></div>
+      <div id="eDepth" style="color:var(--c)"></div>
+      <div id="eRank" style="margin-top:8px;color:var(--g)"></div>
+    </div>
+    <div id="eList" style="margin-top:14px"></div>
+    <p id="eCopy" class="dim center" role="status" style="min-height:1.8em"></p>
+    <div class="btnrow">
+      <button id="btnAgain" class="btn" type="button">DIVE AGAIN</button>
+      <button id="btnEScores" class="btn alt" type="button">HIGH SCORES</button>
+      <button id="btnShare" class="btn alt" type="button">COPY RESULT</button>
+      <button id="btnMenu" class="btn alt" type="button">MENU</button>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+   SETTINGS
+   ===================================================================== */
+var ROUNDS = 7;            // questions per dive
+var SECS = 25;             // seconds per question
+var METRES_PER_POINT = 10;
+var MAX_POINTS = 100 * ROUNDS;
+var MAX_DEPTH = MAX_POINTS * METRES_PER_POINT;   // 7000m
+var TEACHERS_ARE_DEMO = true;   // set to false once you've put in your real teacher list
+
+/* =====================================================================
+   RARITY TIERS (index 0 = most common)
+   ===================================================================== */
+var TIERS = [
+  { name: 'LOWER SIXTH',    pts: 10,  color: '#9aa0b4', emoji: '\u2B1C', msg: 'EVERYONE SAYS THAT ONE.' },
+  { name: 'UPPER SIXTH',  pts: 30,  color: '#39ff14', emoji: '\uD83D\uDFE9', msg: 'NOT BAD. KEEP SINKING.' },
+  { name: 'G BLOCK',      pts: 60,  color: '#00f0ff', emoji: '\uD83D\uDFE6', msg: 'NOW WE ARE TALKING.' },
+  { name: '1 IN A HILLSIAN',      pts: 85,  color: '#ff2bd6', emoji: '\uD83D\uDFEA', msg: 'A DEEP CUT!' },
+  { name: '1 IN A CRILLION', pts: 100, color: '#ffe600', emoji: '\uD83D\uDFE8', msg: 'ONE IN A CRILLION!!' }
+];
+var MISS_EMOJI = '\u2B1B';
+
+/* =====================================================================
+   QUESTION DATABASE
+   Each question has 5 lists (COMMON, UNCOMMON, RARE, EPIC, LEGENDARY),
+   separated by | . Put several spellings in the same list if you like.
+   To add a question, copy a block and edit it.
+   ===================================================================== */
+var PROMPTS = [
+  {
+    "id": "society",
+    "q": "NAME A HILLS ROAD SOCIETY OR CLUB",
+    "tiers": [
+      "Afro-Caribbean Society|The Arab Society|Astronomy Society|Badminton Club|Women’s Basketball Club|Belgium Concert Tour Orchestra|Biology Society|Bird Society|Board Games Society|Chemistry Society|Christian Union|Classics Society",
+      "Climbing Society|Computer Science Society|Cricket Club|Crochet Club|Debating Society|Dungeons & Dragons Society|East Asian Society|Earth Sciences Society|Environment Society|F1 Society|Finance & Investment",
+      "First Aid Society|Folk Roots Society|History Society|Hindu, Sikh & Jain Society|Horror Society|Islamic Society|K-Pop Dance Society|Law Society|LGBTQIA+ Society|Maths Society|Medical Society",
+      "Middle Earth Society|Netball Club|Philosophy Society|Physics Society|Psychology Society|Religious Studies Society|Robotics Society|Rowing Club|Socialist Society|Sociology Society|South Asian Society",
+      "Taylor Swift Society|Ukranian Society|Urban Dance Society|Veterinary Society|Volleyball Club|Business Society|Economics Society|Geography Society|History of Art Society|Modern Languages Society|Photography Society"
+    ]
+  },
+  {
+    "id": "obscure",
+    "q": "NAME A LESS-OBVIOUS HILLS ROAD SOCIETY OR CLUB",
+    "tiers": [
+      "Afro-Caribbean Society|The Arab Society|Astronomy Society|Badminton Club|Women’s Basketball Club|Belgium Concert Tour Orchestra|Biology Society|Bird Society|Board Games Society|Chemistry Society|Christian Union|Classics Society",
+      "Climbing Society|Computer Science Society|Cricket Club|Crochet Club|Debating Society|Dungeons & Dragons Society|East Asian Society|Earth Sciences Society|Environment Society|F1 Society|Finance & Investment",
+      "First Aid Society|Folk Roots Society|History Society|Hindu, Sikh & Jain Society|Horror Society|Islamic Society|K-Pop Dance Society|Law Society|LGBTQIA+ Society|Maths Society|Medical Society",
+      "Middle Earth Society|Netball Club|Philosophy Society|Physics Society|Psychology Society|Religious Studies Society|Robotics Society|Rowing Club|Socialist Society|Sociology Society|South Asian Society",
+      "Taylor Swift Society|Ukranian Society|Urban Dance Society|Veterinary Society|Volleyball Club|Business Society|Economics Society|Geography Society|History of Art Society|Modern Languages Society|Photography Society"
+    ]
+  },
+  {
+    "id": "subjects",
+    "q": "NAME AN A-LEVEL SUBJECT TAKEN AT HILLS ROAD",
+    "tiers": [
+      "Mathematics|Biology|Chemistry|Psychology|Physics|History|Economics",
+      "Geography|Sociology|Business Studies|English Literature|Further Maths|Politics|Computer Science",
+      "Combined English|Physical Education|Art|French|Drama and Theatre|Philosophy|Spanish",
+      "Media Studies|Film Studies|English Language|Classical Civilisation|Photography|Music Technology|Music",
+      "Geology|History of Art|German|Religious Studies|Latin|Dance"
+    ]
+  },
+  {
+    "id": "sport",
+    "q": "NAME A COMPETITIVE HILLS ROAD SPORT",
+    "tiers": [
+      "Badminton|Basketball|Cheer",
+      "Cricket|Football",
+      "Hockey|Netball|Rowing",
+      "Rugby|Table Tennis",
+      "Tennis|Volleyball"
+    ]
+  },
+  {
+    "id": "clubsport",
+    "q": "NAME A HILLS ROAD CLUB SPORT",
+    "tiers": [
+      "Athletics|Bouldering|Cross Country",
+      "Equestrian|Golf",
+      "Kayaking|Korfball|Lacrosse",
+      "Netball|Skiing",
+      "Swimming|Ultimate Frisbee"
+    ]
+  },
+  {
+    "id": "enrichment",
+    "q": "NAME A HILLS ROAD ENRICHMENT SPORT",
+    "tiers": [
+      "Badminton|Five-a-side Football",
+      "Martial Arts",
+      "Racquet Sports|Social Netball",
+      "Social Volleyball",
+      "Tennis"
+    ]
+  },
+  {
+    "id": "all_sport",
+    "q": "NAME A SPORT ON THE HILLS ROAD SPORT PAGE",
+    "tiers": [
+      "Badminton|Basketball|Cheer|Cricket|Football|Hockey",
+      "Netball|Rowing|Rugby|Table Tennis|Tennis|Volleyball",
+      "Athletics|Bouldering|Cross Country|Equestrian|Golf",
+      "Kayaking|Korfball|Lacrosse|Skiing|Swimming|Ultimate Frisbee",
+      "Five-a-side Football|Martial Arts|Racquet Sports|Social Netball|Social Volleyball"
+    ]
+  },
+  {
+    "id": "campus",
+    "q": "NAME A BUILDING OR FACILITY AT HILLS ROAD",
+    "tiers": [
+      "Main Building|Library|College Café|The Quad|Sports and Tennis Centre",
+      "Study Centre|The Zone|Gym|Luard Road Playing Fields",
+      "Robinson Theatre|Dance Studios|Music Practice Rooms|The Hub",
+      "G Block|F Block|S Block|Open-access Resource Areas",
+      "Low-sensory Study Area|Silent Study Space|Seminar Room"
+    ]
+  },
+  {
+    "id": "leaders",
+    "q": "NAME A VERIFIED HILLS ROAD SENIOR LEADER",
+    "tiers": [
+      "Ali Kirkman",
+      "Ian Pryer",
+      "",
+      "Sammi Efford",
+      ""
+    ]
+  },
+  {
+    "id": "roles",
+    "q": "NAME A HILLS ROAD SENIOR LEADERSHIP ROLE",
+    "tiers": [
+      "Principal|Deputy Principal",
+      "Vice Principal - Curriculum and Inclusion",
+      "",
+      "",
+      ""
+    ]
+  },
+  {
+    "id": "support",
+    "q": "NAME A HILLS ROAD STUDENT SUPPORT SERVICE",
+    "tiers": [
+      "Library|Study Skills",
+      "SEND",
+      "",
+      "",
+      ""
+    ]
+  },
+  {
+    "id": "programmes",
+    "q": "NAME A HILLS ROAD STUDY PROGRAMME FEATURE",
+    "tiers": [
+      "A levels|Extended Project Qualification",
+      "Enrichment",
+      "",
+      "",
+      ""
+    ]
+  },
+  {
+    "id": "trophies",
+    "q": "NAME A COMPETITION OR AWARD MENTIONED ON THE HILLS ROAD SPORT PAGE",
+    "tiers": [
+      "Association of Colleges|Clifford Dixon Trophy",
+      "AoC National Championships",
+      "",
+      "",
+      ""
+    ]
+  },
+  {
+    "id": "foodwalk",
+    "q": "NAME A FOOD PLACE NEAR HILLS ROAD (ABOUT 10 MINUTES WALK OR LESS)",
+    "tiers": [
+      "Little Petra|Golpo Bengal Cafe & Restaurant",
+      "La Maison du Steak|Al Pomodoro",
+      "Africfood Restaurant",
+      "The Wine Rooms|Tawa Bites",
+      "Poke Stop"
+    ]
+  }
+];
+
+function $(id){ return document.getElementById(id); }
+function el(tag, cls, text){
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function shuffle(a){
+  a = a.slice();
+  for (var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function lsGet(k, d){ try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+
+/* =====================================================================
+   ANSWER MATCHING
+   ===================================================================== */
+var TITLES = { mr:1, mrs:1, ms:1, miss:1, dr:1, prof:1, professor:1, sir:1, mx:1, madam:1 };
+
+function norm(s){
+  return String(s).toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/['\u2019`]/g, '')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9+# ]+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+function matchKey(s, p){
+  var w = norm(s).split(' ').filter(Boolean);
+  if (p.teacher){
+    while (w.length > 1 && TITLES[w[0]]) w.shift();
+  } else if (w.length > 1 && w[0] === 'the'){
+    w.shift();
+  }
+  if (p.strip){
+    var f = w.filter(function(x){ return p.strip.indexOf(x) === -1; });
+    if (f.length) w = f;
+  }
+  return w.join('');
+}
+function lev(a, b){
+  var m = a.length, n = b.length, i, j;
+  if (!m) return n;
+  if (!n) return m;
+  var prev = [], cur = [];
+  for (j = 0; j <= n; j++) prev[j] = j;
+  for (i = 1; i <= m; i++){
+    cur[0] = i;
+    for (j = 1; j <= n; j++){
+      var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    var t = prev; prev = cur; cur = t;
+  }
+  return prev[n];
+}
+function buildIndex(p){
+  p.idx = []; p.map = {};
+  p.tiers.forEach(function(str, t){
+    str.split('|').forEach(function(raw){
+      var label = raw.trim();
+      if (!label) return;
+      var k = matchKey(label, p);
+      if (!k) return;
+      if (Object.prototype.hasOwnProperty.call(p.map, k)) return;
+      p.map[k] = { t: t, label: label };
+      p.idx.push({ k: k, t: t, label: label });
+    });
+  });
+}
+PROMPTS.forEach(buildIndex);
+
+function evaluate(p, raw){
+  var typed = String(raw || '').trim().slice(0, 40);
+  if (!typed) return { status: 'empty', pts: 0 };
+  var k = matchKey(typed, p);
+  if (k.length < 2) return { status: 'miss', pts: 0, typed: typed };
+  if (Object.prototype.hasOwnProperty.call(p.map, k)){
+    var h = p.map[k];
+    return { status: 'hit', tier: h.t, pts: TIERS[h.t].pts, label: h.label, typed: typed, fuzzy: false };
+  }
+  var maxd = k.length >= 13 ? 3 : (k.length >= 8 ? 2 : (k.length >= 4 ? 1 : 0));
+  if (maxd > 0){
+    var best = null, bd = 99;
+    for (var i = 0; i < p.idx.length; i++){
+      var e = p.idx[i];
+      if (Math.abs(e.k.length - k.length) > maxd) continue;
+      var d = lev(k, e.k);
+      if (d <= maxd){
+        if (d < bd || (d === bd && best && e.t < best.t)){ bd = d; best = e; }
+      }
+    }
+    if (best) return { status: 'hit', tier: best.t, pts: TIERS[best.t].pts, label: best.label, typed: typed, fuzzy: true };
+  }
+  return { status: 'miss', pts: 0, typed: typed };
+}
+
+/* =====================================================================
+   SOUND (square-wave blips, 80s style)
+   ===================================================================== */
+var AC = null;
+var muted = lsGet('hrdive.muted', '0') === '1';
+function beep(freq, dur, delay, vol){
+  if (muted) return;
+  try {
+    if (!AC){
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      AC = new Ctx();
+    }
+    if (AC.state === 'suspended') AC.resume();
+    var o = AC.createOscillator(), g = AC.createGain();
+    var t = AC.currentTime + (delay || 0);
+    o.type = 'square';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) { /* sound is optional */ }
+}
+function sfx(kind, tier){
+  if (kind === 'click') beep(440, 0.05);
+  else if (kind === 'miss'){ beep(160, 0.18); beep(110, 0.25, 0.15); }
+  else if (kind === 'hit'){
+    var base = [330, 392, 440, 523, 659][tier] || 330;
+    for (var i = 0; i <= tier; i++) beep(base * (1 + i * 0.25), 0.09, i * 0.08);
+  }
+  else if (kind === 'end'){ [523, 659, 784, 1047].forEach(function(f, i){ beep(f, 0.14, i * 0.12); }); }
+  else if (kind === 'tick') beep(880, 0.04, 0, 0.03);
+}
+function updateSoundBtn(){ $('btnSound').textContent = 'SOUND: ' + (muted ? 'OFF' : 'ON'); }
+
+/* =====================================================================
+   LEADERBOARD (saved in this browser)
+   ===================================================================== */
+var LB_KEY = 'hrdive.leaderboard.v1';
+var lbMem = [];
+var storageOK = true;
+var lastT = null;
+
+function sortLB(a, b){ return (b.score - a.score) || (a.t - b.t); }
+function loadLB(){
+  try {
+    var raw = localStorage.getItem(LB_KEY);
+    if (!raw) return lbMem.slice();
+    var a = JSON.parse(raw);
+    if (!Array.isArray(a)) return [];
+    return a.filter(function(x){
+      return x && typeof x.name === 'string' && isFinite(x.score) && isFinite(x.t);
+    }).map(function(x){
+      return { name: x.name.slice(0, 12), score: Math.max(0, Math.min(MAX_POINTS, x.score | 0)), t: +x.t };
+    });
+  } catch (e) { storageOK = false; return lbMem.slice(); }
+}
+function saveLB(list){
+  lbMem = list.slice();
+  try { localStorage.setItem(LB_KEY, JSON.stringify(list)); } catch (e) { storageOK = false; }
+}
+function addScore(name, score){
+  var list = loadLB();
+  var entry = { name: name, score: score, t: Date.now() };
+  list.push(entry);
+  list.sort(sortLB);
+  var rank = list.indexOf(entry) + 1;
+  list = list.slice(0, 50);
+  saveLB(list);
+  lastT = entry.t;
+  return rank > 50 ? null : rank;
+}
+function renderScores(){
+  var box = $('lbRows');
+  box.textContent = '';
+  var list = loadLB().sort(sortLB).slice(0, 10);
+  if (!list.length) box.appendChild(el('p', 'dim center', 'NO SCORES YET. BE THE FIRST!'));
+  list.forEach(function(e, i){
+    var row = el('div', 'lbrow' + (e.t === lastT ? ' me' : ''));
+    row.appendChild(el('span', 'num', String(i + 1)));
+    row.appendChild(el('span', '', e.name));
+    row.appendChild(el('span', 'num', String(e.score)));
+    var d = new Date(e.t);
+    var ds = isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    row.appendChild(el('span', 'date', ds));
+    box.appendChild(row);
+  });
+  $('lbWarn').hidden = storageOK;
+}
+
+/* =====================================================================
+   SCREENS
+   ===================================================================== */
+var SCREENS = ['s-title', 's-how', 's-scores', 's-play', 's-end'];
+var cameFromEnd = false;
+function show(id){
+  SCREENS.forEach(function(s){ $(s).hidden = (s !== id); });
+  window.scrollTo(0, 0);
+}
+function twoClick(btn, armedText, action){
+  var normal = btn.textContent, timer = null, armed = false;
+  btn.addEventListener('click', function(){
+    if (!armed){
+      armed = true; btn.textContent = armedText;
+      timer = setTimeout(function(){ armed = false; btn.textContent = normal; }, 3000);
+    } else {
+      clearTimeout(timer); armed = false; btn.textContent = normal; action();
+    }
+  });
+}
+
+/* =====================================================================
+   GAME
+   ===================================================================== */
+var G = null;
+var timerId = null;
+var segs = [];
+
+function zoneName(m){
+  if (m < 200) return 'SUNLIT ZONE';
+  if (m < 1000) return 'TWILIGHT ZONE';
+  if (m < 3000) return 'MIDNIGHT ZONE';
+  if (m < 6000) return 'THE ABYSS';
+  if (m < MAX_DEPTH) return 'THE TRENCH';
+  return 'TRENCH FLOOR';
+}
+function pickPrompts(){
+  var required = ['foodwalk','subjects'].map(function(id){return PROMPTS.find(function(p){return p.id === id;});}).filter(Boolean);
+  return shuffle(required.concat(shuffle(PROMPTS.filter(function(p){return required.indexOf(p) === -1;})).slice(0, ROUNDS-required.length)));
+}
+function buildTimer(){
+  var t = $('timer');
+  t.textContent = ''; segs = [];
+  for (var i = 0; i < SECS; i++){ var s = document.createElement('i'); t.appendChild(s); segs.push(s); }
+}
+function updateTimer(leftMs){
+  var secs = Math.ceil(leftMs / 1000);
+  for (var i = 0; i < segs.length; i++) segs[i].className = (i < secs) ? '' : 'off';
+  $('timer').className = 'timer' + (secs <= 5 ? ' low' : '');
+  if (G && secs !== G.lastSec){
+    G.lastSec = secs;
+    if (secs <= 5 && secs > 0) sfx('tick');
+  }
+}
+function updateHUD(){
+  $('hRound').textContent = (Math.min(G.idx + 1, ROUNDS)) + '/' + ROUNDS;
+  $('hScore').textContent = String(G.score);
+  $('hDepth').textContent = (G.score * METRES_PER_POINT) + 'M';
+  var frac = Math.min(1, (G.score * METRES_PER_POINT) / MAX_DEPTH);
+  var d = $('depth').querySelector('canvas');
+  d.style.top = 'calc(' + (frac * 100) + '% - ' + (frac * 30) + 'px)';
+}
+function stopTimer(){ if (timerId){ clearInterval(timerId); timerId = null; } }
+
+function startGame(){
+  var name = $('nameIn').value.replace(/\s+/g, ' ').trim();
+  if (!/^[A-Za-z0-9 _.\-]{2,12}$/.test(name)){
+    $('nameErr').textContent = 'NAME: 2-12 LETTERS OR NUMBERS';
+    $('nameIn').focus();
+    return;
+  }
+  $('nameErr').textContent = '';
+  name = name.toUpperCase();
+  lsSet('hrdive.name', name);
+  beginDive(name);
+}
+function beginDive(name){
+  stopTimer();
+  G = { name: name, prompts: pickPrompts(), idx: 0, score: 0, results: [], phase: 'answer', deadline: 0, lock: 0, lastSec: -1 };
+  show('s-play');
+  buildTimer();
+  startRound();
+}
+function startRound(){
+  var p = G.prompts[G.idx];
+  G.phase = 'answer';
+  G.lastSec = -1;
+  $('pText').textContent = p.q;
+  $('demoTag').hidden = !(p.teacher && TEACHERS_ARE_DEMO);
+  $('aIn').value = '';
+  $('aIn').disabled = false;
+  $('aGo').disabled = false;
+  $('aErr').textContent = '';
+  $('rv').hidden = true;
+  updateHUD();
+  G.deadline = Date.now() + SECS * 1000;
+  stopTimer();
+  timerId = setInterval(tick, 100);
+  tick();
+  $('aIn').focus();
+}
+function tick(){
+  if (!G || G.phase !== 'answer') return;
+  var left = G.deadline - Date.now();
+  if (left <= 0){ submitAnswer(true); return; }
+  updateTimer(left);
+}
+function submitAnswer(timedOut){
+  if (!G || G.phase !== 'answer') return;
+  var p = G.prompts[G.idx];
+  var raw = $('aIn').value;
+  if (!timedOut && !raw.trim()){
+    $('aErr').textContent = 'TYPE AN ANSWER FIRST';
+    $('aIn').focus();
+    return;
+  }
+  var res = timedOut ? {status:'timeout',pts:0,typed:raw.trim()} : evaluate(p, raw);
+  if (!timedOut && res.status !== 'hit' && Date.now() < G.deadline){
+    $('aErr').textContent = 'NOT RECOGNISED. TRY ANOTHER ANSWER! TIME IS STILL RUNNING.';
+    $('aIn').focus(); $('aIn').select();
+    sfx('miss');
+    return;
+  }
+  G.phase = 'reveal';
+  stopTimer();
+  updateTimer(0);
+  if (res.status === 'empty') res.status = 'timeout';
+  G.score += res.pts;
+  G.results.push({ q: p.q, res: res });
+  G.lock = Date.now() + 500;
+
+  $('aIn').disabled = true;
+  $('aGo').disabled = true;
+  $('aErr').textContent = '';
+
+  var tierBox = $('rvTier'), ptsBox = $('rvPts'), msg = $('rvMsg'), hint = $('rvHint');
+  tierBox.textContent = ''; msg.textContent = ''; hint.textContent = '';
+  if (res.status === 'hit'){
+    var T = TIERS[res.tier];
+    var b = el('span', 'badge', T.name);
+    b.style.background = T.color;
+    tierBox.appendChild(b);
+    ptsBox.textContent = '+' + res.pts + ' PTS';
+    ptsBox.style.color = T.color;
+    msg.textContent = T.msg + (res.fuzzy ? '  (READ AS: ' + res.label + ')' : '');
+    sfx('hit', res.tier);
+  } else {
+    tierBox.textContent = res.status === 'timeout' ? 'TIME UP!' : 'NOT ON THE LIST';
+    tierBox.style.color = 'var(--r)';
+    ptsBox.textContent = '+0 PTS';
+    ptsBox.style.color = 'var(--r)';
+    msg.textContent = res.status === 'timeout'
+      ? 'NO ANSWER IN TIME.'
+      : 'ONLY ANSWERS IN THE DATABASE SCORE. CHECK THE SPELLING OR TRY ANOTHER.';
+    sfx('miss');
+  }
+  if (res.status === 'hit') tierBox.style.color = '';
+  var top = p.tiers.slice().reverse().join('|').split('|').filter(function(x){return x.trim();});
+  hint.textContent = top.length ? 'AN UNUSUAL ANSWER WAS: ' + top[Math.floor(Math.random() * top.length)].trim() : '';
+  $('nextBtn').textContent = (G.idx + 1 >= ROUNDS) ? 'FINISH DIVE' : 'NEXT QUESTION';
+  $('rv').hidden = false;
+  updateHUD();
+  $('nextBtn').focus();
+}
+function nextRound(){
+  if (!G || G.phase !== 'reveal' || Date.now() < G.lock) return;
+  G.idx++;
+  if (G.idx >= ROUNDS) finishGame();
+  else startRound();
+}
+function finishGame(){
+  G.phase = 'done';
+  stopTimer();
+  var rank = addScore(G.name, G.score);
+  var depth = G.score * METRES_PER_POINT;
+  $('eScore').textContent = G.name + ': ' + G.score + ' / ' + MAX_POINTS + ' PTS';
+  $('eDepth').textContent = 'DEPTH ' + depth + 'M  -  ' + zoneName(depth);
+  $('eRank').textContent = rank === null ? '' : (rank === 1 ? 'NEW HIGH SCORE! RANK #1' : 'LEADERBOARD RANK #' + rank);
+  $('eCopy').textContent = '';
+  var list = $('eList');
+  list.textContent = '';
+  G.results.forEach(function(r){
+    var row = el('div', 'res-line');
+    var left = el('div', 'a');
+    left.appendChild(el('div', 'dim', r.q));
+    var ans = r.res.status === 'hit' ? r.res.typed : (r.res.typed ? r.res.typed : '(NO ANSWER)');
+    left.appendChild(el('div', '', ans));
+    var right = el('div', '');
+    if (r.res.status === 'hit'){
+      var b = el('span', 'badge', TIERS[r.res.tier].name + ' +' + r.res.pts);
+      b.style.background = TIERS[r.res.tier].color;
+      right.appendChild(b);
+    } else {
+      right.appendChild(el('span', 'dim', '+0'));
+    }
+    row.appendChild(left); row.appendChild(right);
+    list.appendChild(row);
+  });
+  sfx('end');
+  show('s-end');
+  $('btnAgain').focus();
+}
+function quitGame(){
+  stopTimer();
+  G = null;
+  show('s-title');
+  $('nameIn').focus();
+}
+function resultText(){
+  var line = G.results.map(function(r){
+    return r.res.status === 'hit' ? TIERS[r.res.tier].emoji : MISS_EMOJI;
+  }).join('');
+  var depth = G.score * METRES_PER_POINT;
+  return 'HILLS ROAD DEEP DIVE\n' + G.score + ' PTS - ' + depth + 'M (' + zoneName(depth) + ')\n' + line;
+}
+function copyResult(){
+  if (!G) return;
+  var text = resultText();
+  var done = function(ok){ $('eCopy').textContent = ok ? 'RESULT COPIED!' : 'COULD NOT COPY. SELECT AND COPY MANUALLY.'; };
+  var fallback = function(){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.left = '-1000px';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      done(ok);
+    } catch (e) { done(false); }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+  } else fallback();
+}
+
+/* =====================================================================
+   PIXEL DIVER + DEPTH METER
+   ===================================================================== */
+function buildDepth(){
+  var box = $('depth');
+  box.textContent = '';
+  [['0', 0], ['1K', 14.3], ['3K', 42.9], ['6K', 85.7]].forEach(function(m){
+    var s = el('span', '', m[0]);
+    s.style.top = 'calc(' + m[1] + '% + 2px)';
+    box.appendChild(s);
+  });
+  var cv = document.createElement('canvas');
+  var rows = [
+    '...cccc...',
+    '..cLLLLc..',
+    '..cLWWLc..',
+    '..cLLLLc..',
+    '...cccc...',
+    '.yyyyyyyy.',
+    '.yyyyyyyy.',
+    '..yy..yy..',
+    '..yy..yy..',
+    '..kk..kk..'
+  ];
+  var pal = { c: '#00f0ff', L: '#003a4d', W: '#ffffff', y: '#ffe600', k: '#ff2bd6' };
+  var S = 3;
+  cv.width = 10 * S; cv.height = 10 * S;
+  var ctx = cv.getContext && cv.getContext('2d');
+  if (ctx){
+    rows.forEach(function(r, y){
+      for (var x = 0; x < r.length; x++){
+        var col = pal[r.charAt(x)];
+        if (col){ ctx.fillStyle = col; ctx.fillRect(x * S, y * S, S, S); }
+      }
+    });
+  }
+  box.appendChild(cv);
+}
+
+/* =====================================================================
+   WIRING
+   ===================================================================== */
+function buildTierList(){
+  var box = $('tierList');
+  box.textContent = '';
+  TIERS.forEach(function(t){
+    var row = el('div', 'res-line');
+    var b = el('span', 'badge', t.name);
+    b.style.background = t.color;
+    var left = el('div', ''); left.appendChild(b);
+    row.appendChild(left);
+    row.appendChild(el('div', '', t.pts + ' PTS'));
+    box.appendChild(row);
+  });
+}
+
+function init(){
+  buildDepth();
+  buildTierList();
+  updateSoundBtn();
+  $('nameIn').value = lsGet('hrdive.name', '');
+
+  $('btnStart').addEventListener('click', function(){ sfx('click'); startGame(); });
+  $('nameIn').addEventListener('keydown', function(e){
+    if (e.key === 'Enter' && !e.repeat){ e.preventDefault(); sfx('click'); startGame(); }
+  });
+  $('btnHow').addEventListener('click', function(){ sfx('click'); show('s-how'); $('btnHowBack').focus(); });
+  $('btnHowBack').addEventListener('click', function(){ sfx('click'); show('s-title'); });
+  $('btnScores').addEventListener('click', function(){ sfx('click'); cameFromEnd = false; renderScores(); show('s-scores'); $('btnScoresBack').focus(); });
+  $('btnEScores').addEventListener('click', function(){ sfx('click'); cameFromEnd = true; renderScores(); show('s-scores'); $('btnScoresBack').focus(); });
+  $('btnScoresBack').addEventListener('click', function(){
+    sfx('click');
+    if (cameFromEnd && G && G.phase === 'done') show('s-end'); else show('s-title');
+  });
+  twoClick($('btnClear'), 'SURE? CLICK AGAIN', function(){ saveLB([]); lastT = null; renderScores(); });
+  $('btnSound').addEventListener('click', function(){
+    muted = !muted; lsSet('hrdive.muted', muted ? '1' : '0'); updateSoundBtn(); sfx('click');
+  });
+
+  $('aGo').addEventListener('click', function(){ submitAnswer(false); });
+  $('aIn').addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){
+      e.preventDefault();
+      if (!e.repeat) submitAnswer(false);
+    }
+  });
+  $('aIn').addEventListener('input', function(){ $('aErr').textContent = ''; });
+  $('nextBtn').addEventListener('keydown', function(e){ if (e.repeat) e.preventDefault(); });
+  $('nextBtn').addEventListener('click', function(){ sfx('click'); nextRound(); });
+  twoClick($('btnQuit'), 'SURE? CLICK AGAIN', quitGame);
+
+  $('btnAgain').addEventListener('click', function(){ sfx('click'); if (G) beginDive(G.name); });
+  $('btnShare').addEventListener('click', copyResult);
+  $('btnMenu').addEventListener('click', function(){ sfx('click'); G = null; show('s-title'); $('nameIn').focus(); });
+
+  show('s-title');
+  $('nameIn').focus();
+
+  if (window.location.hash === '#selftest'){
+    window.__HRD = { PROMPTS: PROMPTS, evaluate: evaluate, TIERS: TIERS, getG: function(){ return G; } };
+  }
+}
+init();
+
+})();
+</script>
+
+<details class="data-panel"><summary>VIEW RARITY DATA &amp; SOURCES</summary><p>Subject rarity uses Hills Road 2025 A-level exam entries, not applications. UK counts are a comparator where available; worldwide subject enrolments are not available. Fewer entries = rarer.</p><div class="table-scroll"><table><thead><tr><th>Hills Road subject</th><th>Hills entries</th><th>UK entries 2025</th></tr></thead><tbody><tr><td>Mathematics</td><td>652</td><td>112138</td></tr><tr><td>Biology</td><td>384</td><td>71400</td></tr><tr><td>Chemistry</td><td>364</td><td>63538</td></tr><tr><td>Psychology</td><td>294</td><td>75943</td></tr><tr><td>Physics</td><td>263</td><td>44957</td></tr><tr><td>History</td><td>255</td><td>44717</td></tr><tr><td>Economics</td><td>191</td><td>42667</td></tr><tr><td>Geography</td><td>173</td><td>34336</td></tr><tr><td>Sociology</td><td>165</td><td>43875</td></tr><tr><td>Business Studies</td><td>134</td><td>45235</td></tr><tr><td>English Literature</td><td>131</td><td>37931</td></tr><tr><td>Further Maths</td><td>119</td><td>19390</td></tr><tr><td>Politics</td><td>113</td><td>22185</td></tr><tr><td>Computer Science</td><td>112</td><td>—</td></tr><tr><td>Combined English</td><td>87</td><td>—</td></tr><tr><td>Physical Education</td><td>76</td><td>—</td></tr><tr><td>Art</td><td>76</td><td>—</td></tr><tr><td>French</td><td>54</td><td>6858</td></tr><tr><td>Drama and Theatre</td><td>52</td><td>—</td></tr><tr><td>Philosophy</td><td>51</td><td>—</td></tr><tr><td>Spanish</td><td>47</td><td>8325</td></tr><tr><td>Media Studies</td><td>46</td><td>23320</td></tr><tr><td>Film Studies</td><td>41</td><td>—</td></tr><tr><td>English Language</td><td>41</td><td>12734</td></tr><tr><td>Classical Civilisation</td><td>38</td><td>—</td></tr><tr><td>Photography</td><td>33</td><td>—</td></tr><tr><td>Music Technology</td><td>32</td><td>—</td></tr><tr><td>Music</td><td>25</td><td>—</td></tr><tr><td>Geology</td><td>22</td><td>—</td></tr><tr><td>History of Art</td><td>21</td><td>—</td></tr><tr><td>German</td><td>20</td><td>—</td></tr><tr><td>Religious Studies</td><td>17</td><td>—</td></tr><tr><td>Latin</td><td>6</td><td>—</td></tr><tr><td>Dance</td><td>5</td><td>—</td></tr></tbody></table></div><p>Food rarity uses public listing review counts as a proxy, with fewer reviews treated as rarer. Counts are not all from Google and walking times are not route-verified; please check before relying on the 10-minute boundary.</p><div class="table-scroll"><table><thead><tr><th>Food location</th><th>Public review count</th></tr></thead><tbody><tr><td>Little Petra</td><td>1900</td></tr><tr><td>Golpo Bengal Cafe & Restaurant</td><td>1800</td></tr><tr><td>La Maison du Steak</td><td>1200</td></tr><tr><td>Al Pomodoro</td><td>1100</td></tr><tr><td>Africfood Restaurant</td><td>251</td></tr><tr><td>The Wine Rooms</td><td>170</td></tr><tr><td>Tawa Bites</td><td>139</td></tr><tr><td>Poke Stop</td><td>122</td></tr></tbody></table></div><p><a href="https://www.google.com/maps/dir/?api=1&amp;origin=Hills+Road+Sixth+Form+College+Cambridge&amp;destination=Al+Pomodoro+Cambridge&amp;travelmode=walking" target="_blank" rel="noopener">Check walking directions on Google Maps</a></p></details>
+<footer style="max-width:900px;margin:20px auto;padding:12px;color:#aab8c9;font:11px/1.7 monospace">DATA: <a href="https://www.compare-school-performance.service.gov.uk/school/130615/hills-road-sixth-form-college/16-to-18/subjects-entered">HILLS ROAD 2025 SUBJECT EXAM ENTRIES</a> · <a href="https://www.hillsroad.ac.uk/student-life/clubs-and-societies">SOCIETIES</a> · <a href="https://cambridgeeats.co.uk/area/station">FOOD REVIEWS</a>. Food locations are candidates for roughly 10-minute walks, not individually Google Maps-verified routes. Review totals are from public listings and can change. Hills Road subject entries are NOT application counts; UK-wide A-level entries are NOT global enrolments. Society rarity is editorial. Scores are stored on this device only.</footer></body>
+</html>
